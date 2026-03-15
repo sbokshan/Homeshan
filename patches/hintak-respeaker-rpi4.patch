@@ -1,0 +1,554 @@
+diff --git a/ac108.c b/ac108.c
+index d9fae1a..d8b44ff 100644
+--- a/ac108.c
++++ b/ac108.c
+@@ -356,35 +356,35 @@ static const struct snd_soc_dapm_widget ac108_dapm_widgets[] = {
+ 
+ 	/*0xa0: ADC1 Analog Control 1 Register*/
+ 	/*0xa1-0xa6:use the defualt value*/
+-	SND_SOC_DAPM_AIF_IN("Channel 1 AAF", "Capture", 0, ANA_ADC1_CTRL1, ADC1_DSM_ENABLE, 1),
++	SND_SOC_DAPM_AIF_IN("Channel 1 AAF", NULL, 0, SND_SOC_NOPM, 0, 0),
+ 	SND_SOC_DAPM_SUPPLY("Channel 1 EN", ANA_ADC1_CTRL1, ADC1_PGA_ENABLE, 1, NULL, 0),
+ 	SND_SOC_DAPM_MICBIAS("MIC1BIAS", ANA_ADC1_CTRL1, ADC1_MICBIAS_EN, 1),
+ 
+ 	/*0xa7: ADC2 Analog Control 1 Register*/
+ 	/*0xa8-0xad:use the defualt value*/
+-	SND_SOC_DAPM_AIF_IN("Channel 2 AAF", "Capture", 0, ANA_ADC2_CTRL1, ADC2_DSM_ENABLE, 1),
++	SND_SOC_DAPM_AIF_IN("Channel 2 AAF", NULL, 0, SND_SOC_NOPM, 0, 0),
+ 	SND_SOC_DAPM_SUPPLY("Channel 2 EN", ANA_ADC2_CTRL1, ADC2_PGA_ENABLE, 1, NULL, 0),
+ 	SND_SOC_DAPM_MICBIAS("MIC2BIAS", ANA_ADC2_CTRL1, ADC2_MICBIAS_EN, 1),
+ 
+ 	/*0xae: ADC3 Analog Control 1 Register*/
+ 	/*0xaf-0xb4:use the defualt value*/
+-	SND_SOC_DAPM_AIF_IN("Channel 3 AAF", "Capture", 0, ANA_ADC3_CTRL1, ADC3_DSM_ENABLE, 1),
++	SND_SOC_DAPM_AIF_IN("Channel 3 AAF", NULL, 0, SND_SOC_NOPM, 0, 0),
+ 	SND_SOC_DAPM_SUPPLY("Channel 3 EN", ANA_ADC3_CTRL1, ADC3_PGA_ENABLE, 1, NULL, 0),
+ 	SND_SOC_DAPM_MICBIAS("MIC3BIAS", ANA_ADC3_CTRL1, ADC3_MICBIAS_EN, 1),
+ 
+ 	/*0xb5: ADC4 Analog Control 1 Register*/
+ 	/*0xb6-0xbb:use the defualt value*/
+-	SND_SOC_DAPM_AIF_IN("Channel 4 AAF", "Capture", 0, ANA_ADC4_CTRL1, ADC4_DSM_ENABLE, 1),
++	SND_SOC_DAPM_AIF_IN("Channel 4 AAF", NULL, 0, SND_SOC_NOPM, 0, 0),
+ 	SND_SOC_DAPM_SUPPLY("Channel 4 EN", ANA_ADC4_CTRL1, ADC4_PGA_ENABLE, 1, NULL, 0),
+ 	SND_SOC_DAPM_MICBIAS("MIC4BIAS", ANA_ADC4_CTRL1, ADC4_MICBIAS_EN, 1),
+ 
+ 
+ 	/*0x61: ADC Digital Part Enable Register*/
+ 	SND_SOC_DAPM_SUPPLY("ADC EN", ADC_DIG_EN, 4,  1, NULL, 0),
+-	SND_SOC_DAPM_ADC("ADC1", "Capture", ADC_DIG_EN, 0,  1),
+-	SND_SOC_DAPM_ADC("ADC2", "Capture", ADC_DIG_EN, 1,  1),
+-	SND_SOC_DAPM_ADC("ADC3", "Capture", ADC_DIG_EN, 2,  1),
+-	SND_SOC_DAPM_ADC("ADC4", "Capture", ADC_DIG_EN, 3,  1),
++	SND_SOC_DAPM_ADC("ADC1", NULL, ADC_DIG_EN, 0,  1),
++	SND_SOC_DAPM_ADC("ADC2", NULL, ADC_DIG_EN, 1,  1),
++	SND_SOC_DAPM_ADC("ADC3", NULL, ADC_DIG_EN, 2,  1),
++	SND_SOC_DAPM_ADC("ADC4", NULL, ADC_DIG_EN, 3,  1),
+ 
+ 	SND_SOC_DAPM_SUPPLY("ADC1 CLK", ANA_ADC4_CTRL7, ADC1_CLK_GATING, 1, NULL, 0),
+ 	SND_SOC_DAPM_SUPPLY("ADC2 CLK", ANA_ADC4_CTRL7, ADC2_CLK_GATING, 1, NULL, 0),
+@@ -399,12 +399,21 @@ static const struct snd_soc_dapm_widget ac108_dapm_widgets[] = {
+ };
+ 
+ static const struct snd_soc_dapm_route ac108_dapm_routes[] = {
++	{ "Capture", NULL, "ADC1" },
++	{ "Capture", NULL, "ADC2" },
++	{ "Capture", NULL, "ADC3" },
++	{ "Capture", NULL, "ADC4" },
+ 
+ 	{ "ADC1", NULL, "Channel 1 AAF" },
+ 	{ "ADC2", NULL, "Channel 2 AAF" },
+ 	{ "ADC3", NULL, "Channel 3 AAF" },
+ 	{ "ADC4", NULL, "Channel 4 AAF" },
+ 
++	{ "Channel 1 AAF", NULL, "Channel 1 EN" },
++	{ "Channel 2 AAF", NULL, "Channel 2 EN" },
++	{ "Channel 3 AAF", NULL, "Channel 3 EN" },
++	{ "Channel 4 AAF", NULL, "Channel 4 EN" },
++
+ 	{ "Channel 1 AAF", NULL, "MIC1BIAS" },
+ 	{ "Channel 2 AAF", NULL, "MIC2BIAS" },
+ 	{ "Channel 3 AAF", NULL, "MIC3BIAS" },
+@@ -508,6 +517,32 @@ static void ac108_configure_power(struct ac10x_priv *ac10x) {
+ 					   ac10x);
+ }
+ 
++static void ac108_force_capture_path_on(struct ac10x_priv *ac10x) {
++	/*
++	 * The AC108 capture path uses several active-low enable bits.
++	 * On newer kernels the codec can remain in standby across stream
++	 * startup, so refresh the analog power/reference path here instead
++	 * of relying on the earlier set_fmt() call.
++	 */
++	ac108_configure_power(ac10x);
++	ac108_multi_update_bits(ANA_ADC1_CTRL1, 0x07, 0x00, ac10x);
++	ac108_multi_update_bits(ANA_ADC2_CTRL1, 0x07, 0x00, ac10x);
++	ac108_multi_update_bits(ANA_ADC3_CTRL1, 0x07, 0x00, ac10x);
++	ac108_multi_update_bits(ANA_ADC4_CTRL1, 0x07, 0x00, ac10x);
++	ac108_multi_update_bits(ADC_DIG_EN, 0x1f, 0x00, ac10x);
++	ac108_multi_update_bits(ANA_ADC4_CTRL6, 0x01 << DSM_DEMOFF, 0x00, ac10x);
++	ac108_multi_update_bits(ANA_ADC4_CTRL7, 0x0f, 0x00, ac10x);
++}
++
++static void ac108_force_capture_runtime_on(struct snd_soc_codec *codec,
++					   struct ac10x_priv *ac10x) {
++	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(codec);
++
++	ac108_force_capture_path_on(ac10x);
++	snd_soc_dapm_force_bias_level(dapm, SND_SOC_BIAS_ON);
++	snd_soc_dapm_sync(dapm);
++}
++
+ /**
+  * The clock management related registers are Reg20h~Reg25h
+  * The PLL management related registers are Reg10h~Reg18h.
+@@ -798,6 +833,7 @@ static int ac108_hw_params(struct snd_pcm_substream *substream, struct snd_pcm_h
+ 	ac108_multi_write(MOD_CLK_EN, 1 << I2S | 1 << ADC_DIGITAL | 1 << MIC_OFFSET_CALIBRATION | 1 << ADC_ANALOG, ac10x);
+ 	/*0x22: Module reset de-asserted<I2S, ADC digital, MIC offset Calibration, ADC analog>*/
+ 	ac108_multi_write(MOD_RST_CTRL, 1 << I2S | 1 << ADC_DIGITAL | 1 << MIC_OFFSET_CALIBRATION | 1 << ADC_ANALOG, ac10x);
++	ac108_force_capture_path_on(ac10x);
+ 
+ 
+ 	dev_dbg(dai->dev, "%s() stream=%s ---\n", __func__,
+@@ -1040,9 +1076,16 @@ static int ac108_set_clock(int y_start_n_stop, struct snd_pcm_substream *substre
+ static int ac108_prepare(struct snd_pcm_substream *substream,
+ 					struct snd_soc_dai *dai)
+ {
++	struct snd_soc_codec *codec = dai->codec;
++	struct ac10x_priv *ac10x = snd_soc_codec_get_drvdata(codec);
++
+ 	dev_dbg(dai->dev, "%s() stream=%s\n",
+ 		__func__,
+ 		snd_pcm_stream_str(substream));
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++		ac108_force_capture_runtime_on(codec, ac10x);
++	}
+ 	
+ 	return 0;
+ }
+@@ -1065,6 +1108,9 @@ static int ac108_trigger(struct snd_pcm_substream *substream, int cmd,
+ 	case SNDRV_PCM_TRIGGER_START:
+ 	case SNDRV_PCM_TRIGGER_RESUME:
+ 	case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
++		if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++			ac108_force_capture_runtime_on(codec, ac10x);
++		}
+ 		spin_lock_irqsave(&ac10x->lock, flags);
+ 		/* disable global clock if lrck disabled */
+ 		ac10x_read(I2S_CTRL, &r, ac10x->i2cmap[_MASTER_INDEX]);
+@@ -1100,6 +1146,10 @@ int ac108_audio_startup(struct snd_pcm_substream *substream,
+ 	struct snd_soc_codec *codec = dai->codec;
+ 	struct ac10x_priv *ac10x = snd_soc_codec_get_drvdata(codec);
+ 
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++		ac108_force_capture_runtime_on(codec, ac10x);
++	}
++
+ 	if (ac10x->i2c101) {
+ 		return ac101_audio_startup(substream, dai);
+ 	}
+@@ -1241,10 +1291,7 @@ static int ac108_set_bias_level(struct snd_soc_codec *codec, enum snd_soc_bias_l
+ 
+ 	switch (level) {
+ 	case SND_SOC_BIAS_ON:
+-		ac108_multi_update_bits(ANA_ADC1_CTRL1, 0x01 << ADC1_MICBIAS_EN,  0x01 << ADC1_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC2_CTRL1, 0x01 << ADC2_MICBIAS_EN,  0x01 << ADC2_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC3_CTRL1, 0x01 << ADC3_MICBIAS_EN,  0x01 << ADC3_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC4_CTRL1, 0x01 << ADC4_MICBIAS_EN,  0x01 << ADC4_MICBIAS_EN, ac10x);
++		ac108_force_capture_path_on(ac10x);
+ 		break;
+ 
+ 	case SND_SOC_BIAS_PREPARE:
+@@ -1255,10 +1302,13 @@ static int ac108_set_bias_level(struct snd_soc_codec *codec, enum snd_soc_bias_l
+ 		break;
+ 
+ 	case SND_SOC_BIAS_OFF:
+-		ac108_multi_update_bits(ANA_ADC1_CTRL1, 0x01 << ADC1_MICBIAS_EN,  0x00 << ADC1_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC2_CTRL1, 0x01 << ADC2_MICBIAS_EN,  0x00 << ADC2_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC3_CTRL1, 0x01 << ADC3_MICBIAS_EN,  0x00 << ADC3_MICBIAS_EN, ac10x);
+-		ac108_multi_update_bits(ANA_ADC4_CTRL1, 0x01 << ADC4_MICBIAS_EN,  0x00 << ADC4_MICBIAS_EN, ac10x);
++		ac108_multi_update_bits(ANA_ADC1_CTRL1, 0x07, 0x07, ac10x);
++		ac108_multi_update_bits(ANA_ADC2_CTRL1, 0x07, 0x07, ac10x);
++		ac108_multi_update_bits(ANA_ADC3_CTRL1, 0x07, 0x07, ac10x);
++		ac108_multi_update_bits(ANA_ADC4_CTRL1, 0x07, 0x07, ac10x);
++		ac108_multi_update_bits(ADC_DIG_EN, 0x1f, 0x1f, ac10x);
++		ac108_multi_update_bits(ANA_ADC4_CTRL6, 0x01 << DSM_DEMOFF, 0x01 << DSM_DEMOFF, ac10x);
++		ac108_multi_update_bits(ANA_ADC4_CTRL7, 0x0f, 0x0f, ac10x);
+ 		break;
+ 	}
+ 
+diff --git a/ac108_asound.state b/ac108_asound.state
+index 103bfb4..747b870 100644
+--- a/ac108_asound.state
++++ b/ac108_asound.state
+@@ -125,7 +125,7 @@ state.seeed4micvoicec {
+ 	control.5 {
+ 		iface MIXER
+ 		name 'ADC1 PGA gain'
+-		value 0
++		value 20
+ 		comment {
+ 			access 'read write'
+ 			type INTEGER
+@@ -133,13 +133,13 @@ state.seeed4micvoicec {
+ 			range '0 - 31'
+ 			dbmin 0
+ 			dbmax 3100
+-			dbvalue.0 0
++			dbvalue.0 2000
+ 		}
+ 	}
+ 	control.6 {
+ 		iface MIXER
+ 		name 'ADC2 PGA gain'
+-		value 0
++		value 20
+ 		comment {
+ 			access 'read write'
+ 			type INTEGER
+@@ -147,13 +147,13 @@ state.seeed4micvoicec {
+ 			range '0 - 31'
+ 			dbmin 0
+ 			dbmax 3100
+-			dbvalue.0 0
++			dbvalue.0 2000
+ 		}
+ 	}
+ 	control.7 {
+ 		iface MIXER
+ 		name 'ADC3 PGA gain'
+-		value 0
++		value 20
+ 		comment {
+ 			access 'read write'
+ 			type INTEGER
+@@ -161,13 +161,13 @@ state.seeed4micvoicec {
+ 			range '0 - 31'
+ 			dbmin 0
+ 			dbmax 3100
+-			dbvalue.0 0
++			dbvalue.0 2000
+ 		}
+ 	}
+ 	control.8 {
+ 		iface MIXER
+ 		name 'ADC4 PGA gain'
+-		value 0
++		value 20
+ 		comment {
+ 			access 'read write'
+ 			type INTEGER
+@@ -175,7 +175,7 @@ state.seeed4micvoicec {
+ 			range '0 - 31'
+ 			dbmin 0
+ 			dbmax 3100
+-			dbvalue.0 0
++			dbvalue.0 2000
+ 		}
+ 	}
+ }
+diff --git a/seeed-4mic-voicecard-overlay.dts b/seeed-4mic-voicecard-overlay.dts
+index db0b988..2ec4baa 100644
+--- a/seeed-4mic-voicecard-overlay.dts
++++ b/seeed-4mic-voicecard-overlay.dts
+@@ -49,8 +49,12 @@
+ 			seeed-voice-card,name = "seeed-4mic-voicecard"; 
+ 			status = "okay";
+ 		
+-			seeed-voice-card,bitclock-master = <&codec_dai>;
+-			seeed-voice-card,frame-master = <&codec_dai>;
++			/*
++			 * Keep bcm2835-i2s in master mode. Newer Raspberry Pi kernels
++			 * still report sync failures when this path is driven as slave.
++			 */
++			seeed-voice-card,bitclock-master = <&cpu_dai>;
++			seeed-voice-card,frame-master = <&cpu_dai>;
+ 			seeed-voice-card,channels-playback-override = <4>;
+ 			seeed-voice-card,channels-capture-override  = <4>;
+ 
+@@ -72,4 +76,3 @@
+ 		card-name = <&sound_overlay>,"seeed-voice-card,name";
+ 	};
+ };
+-
+diff --git a/seeed-voicecard b/seeed-voicecard
+index 94ccd13..6578bb9 100755
+--- a/seeed-voicecard
++++ b/seeed-voicecard
+@@ -27,6 +27,8 @@ export PATH=$PATH:/opt/vc/bin
+ OVERLAYS=/boot/overlays
+ [ -d /boot/firmware/overlays ] && OVERLAYS=/boot/firmware/overlays
+ 
++CARD_NAME=
++
+ #enable i2c interface
+ dtparam -d $OVERLAYS i2c_arm=on
+ modprobe i2c-dev
+@@ -99,6 +101,7 @@ overlay=""
+ if [ "x${is_1a}" != "x" ] && [ "x${is_35}" == "x" ] ; then
+     echo "install 2mic"
+     overlay=seeed-2mic-voicecard
++    CARD_NAME=seeed2micvoicec
+     asound_conf=/etc/voicecard/asound_2mic.conf
+     asound_state=/etc/voicecard/wm8960_asound.state
+ fi
+@@ -106,6 +109,7 @@ fi
+ if [ "x${is_3b}" != "x" ] && [ "x${is_35}" == "x" ] ; then
+     echo "install 4mic"
+     overlay=seeed-4mic-voicecard
++    CARD_NAME=seeed4micvoicec
+     asound_conf=/etc/voicecard/asound_4mic.conf
+     asound_state=/etc/voicecard/ac108_asound.state
+ fi
+@@ -113,16 +117,57 @@ fi
+ if [ "x${is_3b}" != "x" ] && [ "x${is_35}" != "x" ] ; then
+     echo "install 6mic"
+     overlay=seeed-8mic-voicecard
++    CARD_NAME=seeed8micvoicec
+     asound_conf=/etc/voicecard/asound_6mic.conf
+     asound_state=/etc/voicecard/ac108_6mic.state
+ fi
+ 
++restore_mic_state() {
++    local try
++
++    for try in 1 2 3 4 5; do
++        if [ -n "$CARD_NAME" ] && arecord -l | grep -q "$CARD_NAME"; then
++            break
++        fi
++        sleep 1
++    done
++
++    alsactl restore || true
++
++    case "$CARD_NAME" in
++        seeed2micvoicec)
++            amixer -c "$CARD_NAME" sset 'Capture Switch' cap cap || true
++            amixer -c "$CARD_NAME" sset 'Capture Volume' 39,39 || true
++            ;;
++        seeed4micvoicec)
++            amixer -c "$CARD_NAME" sset 'CH1 digital volume' 222 || true
++            amixer -c "$CARD_NAME" sset 'CH2 digital volume' 222 || true
++            amixer -c "$CARD_NAME" sset 'CH3 digital volume' 222 || true
++            amixer -c "$CARD_NAME" sset 'CH4 digital volume' 222 || true
++            amixer -c "$CARD_NAME" sset 'ADC1 PGA gain' 20 || true
++            amixer -c "$CARD_NAME" sset 'ADC2 PGA gain' 20 || true
++            amixer -c "$CARD_NAME" sset 'ADC3 PGA gain' 20 || true
++            amixer -c "$CARD_NAME" sset 'ADC4 PGA gain' 20 || true
++            ;;
++        seeed8micvoicec)
++            amixer -c "$CARD_NAME" sset 'CH1 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH2 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH3 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH4 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH5 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH6 digital volume' 208 || true
++            amixer -c "$CARD_NAME" sset 'CH7 digital volume' 198 || true
++            amixer -c "$CARD_NAME" sset 'CH8 digital volume' 198 || true
++            ;;
++    esac
++}
++
+ if [ "$overlay" ]; then
+     echo Install $overlay ...
+ 
+     # Remove old configuration
+-    rm /etc/asound.conf
+-    rm /var/lib/alsa/asound.state
++    rm -f /etc/asound.conf
++    rm -f /var/lib/alsa/asound.state
+ 
+     kernel_ver=$(uname -r) # get_kernel_version)
+     # echo kernel_ver=$kernel_ver
+@@ -149,7 +194,7 @@ if [ "$overlay" ]; then
+     ln -s $asound_state /var/lib/alsa/asound.state
+ fi
+ 
+-alsactl restore
++restore_mic_state
+ 
+ #Force 3.5mm ('headphone') jack
+ #   The Raspberry Pi 4, released on 24th Jun 2019, has two HDMI ports,
+diff --git a/seeed-voicecard.c b/seeed-voicecard.c
+index f9df09c..ec1875f 100644
+--- a/seeed-voicecard.c
++++ b/seeed-voicecard.c
+@@ -86,6 +86,10 @@ struct seeed_card_info {
+ 	struct simple_util_dai codec_dai;
+ };
+ 
++#define _SET_CLOCK_CNT		2
++static int (* _set_clock[_SET_CLOCK_CNT])(int y_start_n_stop,
++	struct snd_pcm_substream *substream, int cmd, struct snd_soc_dai *dai);
++
+ #define seeed_priv_to_card(priv) (&(priv)->snd_card)
+ #define seeed_priv_to_dev(priv) ((priv)->snd_card.dev)
+ #define seeed_priv_to_link(priv, i) ((priv)->snd_card.dai_link + (i))
+@@ -100,7 +104,7 @@ static int seeed_voice_card_startup(struct snd_pcm_substream *substream)
+ 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
+ 	struct seeed_card_data *priv =	snd_soc_card_get_drvdata(rtd->card);
+ 	struct seeed_dai_props *dai_props =
+-		seeed_priv_to_props(priv, rtd->id);
++		seeed_priv_to_props(priv, rtd->num);
+ 	int ret;
+ 
+ 	ret = clk_prepare_enable(dai_props->cpu_dai.clk);
+@@ -130,13 +134,18 @@ static void seeed_voice_card_shutdown(struct snd_pcm_substream *substream)
+ 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
+ 	struct seeed_card_data *priv =	snd_soc_card_get_drvdata(rtd->card);
+ 	struct seeed_dai_props *dai_props =
+-		seeed_priv_to_props(priv, rtd->id);
++		seeed_priv_to_props(priv, rtd->num);
+ 
+ 	snd_soc_rtd_to_cpu(rtd, 0)->driver->playback.channels_min = priv->channels_playback_default;
+ 	snd_soc_rtd_to_cpu(rtd, 0)->driver->playback.channels_max = priv->channels_playback_default;
+ 	snd_soc_rtd_to_cpu(rtd, 0)->driver->capture.channels_min = priv->channels_capture_default;
+ 	snd_soc_rtd_to_cpu(rtd, 0)->driver->capture.channels_max = priv->channels_capture_default;
+ 
++	if (_set_clock[SNDRV_PCM_STREAM_CAPTURE])
++		_set_clock[SNDRV_PCM_STREAM_CAPTURE](0, NULL, 0, NULL);
++	if (_set_clock[SNDRV_PCM_STREAM_PLAYBACK])
++		_set_clock[SNDRV_PCM_STREAM_PLAYBACK](0, NULL, 0, NULL);
++
+ 	clk_disable_unprepare(dai_props->cpu_dai.clk);
+ 
+ 	clk_disable_unprepare(dai_props->codec_dai.clk);
+@@ -150,7 +159,7 @@ static int seeed_voice_card_hw_params(struct snd_pcm_substream *substream,
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 	struct seeed_card_data *priv = snd_soc_card_get_drvdata(rtd->card);
+ 	struct seeed_dai_props *dai_props =
+-		seeed_priv_to_props(priv, rtd->id);
++		seeed_priv_to_props(priv, rtd->num);
+ 	unsigned int mclk, mclk_fs = 0;
+ 	int ret = 0;
+ 
+@@ -176,8 +185,28 @@ err:
+ 	return ret;
+ }
+ 
+-#define _SET_CLOCK_CNT		2
+-static int (* _set_clock[_SET_CLOCK_CNT])(int y_start_n_stop, struct snd_pcm_substream *substream, int cmd, struct snd_soc_dai *dai);
++static int seeed_voice_card_prepare(struct snd_pcm_substream *substream)
++{
++	struct snd_soc_pcm_runtime *rtd = substream->private_data;
++	struct snd_soc_dai *dai = snd_soc_rtd_to_codec(rtd, 0);
++	struct seeed_card_data *priv = snd_soc_card_get_drvdata(rtd->card);
++	int ret = 0;
++
++	/*
++	 * AC108 clock control uses blocking I2C/regmap calls. Keep it out of
++	 * the machine trigger hook, which is no longer reliably sleepable.
++	 */
++	if (cancel_work_sync(&priv->work_codec_clk) != 0) {}
++
++	if (_set_clock[SNDRV_PCM_STREAM_CAPTURE])
++		ret = ret || _set_clock[SNDRV_PCM_STREAM_CAPTURE](1, substream,
++			SNDRV_PCM_TRIGGER_START, dai);
++	if (_set_clock[SNDRV_PCM_STREAM_PLAYBACK])
++		ret = ret || _set_clock[SNDRV_PCM_STREAM_PLAYBACK](1, substream,
++			SNDRV_PCM_TRIGGER_START, dai);
++
++	return ret;
++}
+ 
+ int seeed_voice_card_register_set_clock(int stream, int (*set_clock)(int, struct snd_pcm_substream *, int, struct snd_soc_dai *)) {
+ 	if (! _set_clock[stream]) {
+@@ -211,50 +240,22 @@ static void work_cb_codec_clk(struct work_struct *work)
+ static int seeed_voice_card_trigger(struct snd_pcm_substream *substream, int cmd)
+ {
+ 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
+-	struct snd_soc_dai *dai = snd_soc_rtd_to_codec(rtd, 0);
+-	struct seeed_card_data *priv = snd_soc_card_get_drvdata(rtd->card);
+-	#if CONFIG_AC10X_TRIG_LOCK
+-	unsigned long flags;
+-	#endif
+ 	int ret = 0;
+ 
+ 	dev_dbg(rtd->card->dev, "%s() stream=%s  cmd=%d play:%d, capt:%d\n",
+ 		__FUNCTION__, snd_pcm_stream_str(substream), cmd,
+-		dai->stream[SNDRV_PCM_STREAM_PLAYBACK].active, dai->stream[SNDRV_PCM_STREAM_CAPTURE].active);
++		snd_soc_rtd_to_codec(rtd, 0)->stream[SNDRV_PCM_STREAM_PLAYBACK].active,
++		snd_soc_rtd_to_codec(rtd, 0)->stream[SNDRV_PCM_STREAM_CAPTURE].active);
+ 
+ 	switch (cmd) {
+ 	case SNDRV_PCM_TRIGGER_START:
+ 	case SNDRV_PCM_TRIGGER_RESUME:
+ 	case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
+-		if (cancel_work_sync(&priv->work_codec_clk) != 0) {}
+-		#if CONFIG_AC10X_TRIG_LOCK
+-		/* I know it will degrades performance, but I have no choice */
+-		spin_lock_irqsave(&priv->lock, flags);
+-		#endif
+-		if (_set_clock[SNDRV_PCM_STREAM_CAPTURE]) _set_clock[SNDRV_PCM_STREAM_CAPTURE](1, substream, cmd, dai);
+-		if (_set_clock[SNDRV_PCM_STREAM_PLAYBACK]) _set_clock[SNDRV_PCM_STREAM_PLAYBACK](1, substream, cmd, dai);
+-		#if CONFIG_AC10X_TRIG_LOCK
+-		spin_unlock_irqrestore(&priv->lock, flags);
+-		#endif
+ 		break;
+ 
+ 	case SNDRV_PCM_TRIGGER_STOP:
+ 	case SNDRV_PCM_TRIGGER_SUSPEND:
+ 	case SNDRV_PCM_TRIGGER_PAUSE_PUSH:
+-		/* capture channel resync, if overrun */
+-		if (dai->stream[SNDRV_PCM_STREAM_CAPTURE].active && substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
+-			break;
+-		}
+-
+-		/* interrupt environment */
+-		if (in_irq() || in_nmi() || in_serving_softirq()) {
+-			priv->try_stop = 0;
+-			if (0 != schedule_work(&priv->work_codec_clk)) {
+-			}
+-		} else {
+-			if (_set_clock[SNDRV_PCM_STREAM_CAPTURE]) _set_clock[SNDRV_PCM_STREAM_CAPTURE](0, NULL, 0, NULL); /* not using 2nd to 4th arg if 1st == 0 */
+-			if (_set_clock[SNDRV_PCM_STREAM_PLAYBACK]) _set_clock[SNDRV_PCM_STREAM_PLAYBACK](0, NULL, 0, NULL); /* not using 2nd to 4th arg if 1st == 0 */
+-		}
+ 		break;
+ 	default:
+ 		ret = -EINVAL;
+@@ -262,7 +263,8 @@ static int seeed_voice_card_trigger(struct snd_pcm_substream *substream, int cmd
+ 
+ 	dev_dbg(rtd->card->dev, "%s() stream=%s  cmd=%d play:%d, capt:%d;finished %d\n",
+ 		__FUNCTION__, snd_pcm_stream_str(substream), cmd,
+-		dai->stream[SNDRV_PCM_STREAM_PLAYBACK].active, dai->stream[SNDRV_PCM_STREAM_CAPTURE].active, ret);
++		snd_soc_rtd_to_codec(rtd, 0)->stream[SNDRV_PCM_STREAM_PLAYBACK].active,
++		snd_soc_rtd_to_codec(rtd, 0)->stream[SNDRV_PCM_STREAM_CAPTURE].active, ret);
+ 
+ 	return ret;
+ }
+@@ -271,6 +273,7 @@ static struct snd_soc_ops seeed_voice_card_ops = {
+ 	.startup = seeed_voice_card_startup,
+ 	.shutdown = seeed_voice_card_shutdown,
+ 	.hw_params = seeed_voice_card_hw_params,
++	.prepare = seeed_voice_card_prepare,
+ 	.trigger = seeed_voice_card_trigger,
+ };
+ 
+@@ -415,7 +418,7 @@ static int seeed_voice_card_dai_init(struct snd_soc_pcm_runtime *rtd)
+ 	struct snd_soc_dai *codec = snd_soc_rtd_to_codec(rtd, 0);
+ 	struct snd_soc_dai *cpu = snd_soc_rtd_to_cpu(rtd, 0);
+ 	struct seeed_dai_props *dai_props =
+-		seeed_priv_to_props(priv, rtd->id);
++		seeed_priv_to_props(priv, rtd->num);
+ 	int ret;
+ 
+ 	ret = simple_util_init_dai(codec, &dai_props->codec_dai);
+diff --git a/seeed-voicecard.service b/seeed-voicecard.service
+index 298fac6..7c4084d 100644
+--- a/seeed-voicecard.service
++++ b/seeed-voicecard.service
+@@ -1,6 +1,7 @@
+ [Unit]
+ Description=Seeed Voicecard service
+-After=alsa-restore.service
++After=alsa-restore.service systemd-modules-load.service sound.target
++Wants=sound.target
+  
+ [Service]
+ Type=oneshot
+@@ -9,4 +10,4 @@ ExecStart=/usr/bin/seeed-voicecard
+ User=root
+  
+ [Install]
+-WantedBy=sysinit.target
++WantedBy=multi-user.target
